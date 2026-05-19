@@ -1,0 +1,11 @@
+<h3>Sell Medicine: {{ med.name }}</h3>
+
+{% if error %}
+<p style="color:red;">{{ error }}</p>
+{% endif %}
+
+<form method="POST">
+{% csrf_token %}
+<input type="number" name="qty" required>
+<button type="submit">Sell</button>
+</form>

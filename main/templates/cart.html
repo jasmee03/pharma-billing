@@ -1,0 +1,41 @@
+<h2>🛒 MediPro Cart System</h2>
+
+<table border="1" cellpadding="10">
+    <tr>
+        <th>Name</th>
+        <th>Price</th>
+        <th>Qty</th>
+        <th>Action</th>
+        <th>Total</th>
+    </tr>
+
+    {% for key, item in cart.items %}
+    <tr>
+        <td>{{ item.name }}</td>
+        <td>{{ item.price }}</td>
+        <td>{{ item.qty }}</td>
+
+        <td>
+            <a href="{% url 'add_to_cart' key %}">➕</a>
+            <a href="{% url 'decrease_qty' key %}">➖</a>
+            <a href="{% url 'remove_item' key %}">❌</a>
+        </td>
+
+        <td>{{ item.price|floatformat:2 }} × {{ item.qty }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+<hr>
+
+<h3>Subtotal: Rs. {{ subtotal }}</h3>
+<h3>GST (13%): Rs. {{ gst }}</h3>
+<h3>Discount (5%): Rs. {{ discount }}</h3>
+
+<h2>Total: Rs. {{ total }}</h2>
+
+<br>
+
+<a href="{% url 'bill' %}">
+    <button>🧾 Generate PDF Bill</button>
+</a>

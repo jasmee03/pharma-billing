@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Pharmacy</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        body { background: #f4f7fc; }
+
+        .header {
+            background: #0d6efd;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        table { background: white; text-align: center; }
+
+        th, td { text-align: center !important; }
+
+        .cart-box { margin-top: 30px; }
+
+        .search-box form {
+            width: 60%;
+            margin: auto;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="header">
+💊 Pharmacy System
+</div>
+
+<div class="container mt-4">
+
+<!-- 🔍 SEARCH -->
+<div class="search-box text-center mb-3">
+    <form method="GET" class="d-flex justify-content-center">
+        <input type="text" name="q" placeholder="Search medicine..."
+            class="form-control w-50 me-2">
+
+        <button class="btn btn-primary">🔍 Search</button>
+    </form>
+</div>
+
+<!-- 💊 MEDICINE TABLE -->
+<table class="table table-bordered shadow">
+    <thead class="table-dark">
+        <tr>
+            <th>Code</th>
+            <th>Name</th>
+            <th>Stock</th>
+            <th>Price</th>
+            <th>Purpose</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for m in data %}
+        <tr>
+            <td>{{ m.code }}</td>
+            <td>{{ m.name }}</td>
+            <td>{{ m.quantity }}</td>
+            <td>Rs {{ m.price }}</td>
+            <td>{{ m.purpose }}</td>
+
+            <td>
+                <a href="{% url 'add_stock' m.id %}" class="btn btn-success btn-sm">
+                    ➕ Add
+                </a>
+
+                <button class="btn btn-danger btn-sm"
+                    onclick="addItem('{{ m.name }}', {{ m.price }})">
+                    💰 Sell
+                </button>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<!-- 🛒 CART -->
+<div class="cart-box">
+
+<h4 class="text-center mt-4">🛒 Selected Items</h4>
+
+<table class="table table-bordered w-75 mx-auto">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Qty</th>
+            <th>Price</th>
+            <th>Total</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+
+    <tbody id="cart-body"></tbody>
+</table>
+
+<div class="text-center mt-2">
+    <h4>Total: Rs <span id="grand-total">0</span></h4>
+</div>
+
+<div class="text-center">
+    <button class="btn btn-success" onclick="generateBill()">
+        🧾 Generate Bill
+    </button>
+</div>
+
+<div id="bill-area" class="text-center mt-3"></div>
+
+</div>
+</div>
+
+<script>
+
+let cart = [];
+
+/* 💰 ADD ITEM */
+function addItem(name, price) {
+
+    let qty = prompt("Enter quantity for " + name);
+    qty = parseInt(qty);
+
+    if (!qty || qty <= 0) {
+        alert("Invalid quantity!");
+        return;
+    }
+
+    let found = cart.find(item => item.name === name);
+
+    if (found) {
+        found.qty += qty;
+        found.total = found.qty * found.price;
+    } else {
+        cart.push({
+            name: name,
+            qty: qty,
+            price: price,
+            total: qty * price
+        });
+    }
+
+    renderCart();
+}
+
+/* 🛒 RENDER CART */
+function renderCart() {
+
+    let body = document.getElementById("cart-body");
+    body.innerHTML = "";
+
+    let grandTotal = 0;
+
+    cart.forEach((item, index) => {
+
+        grandTotal += item.total;
+
+        body.innerHTML += `
+            <tr>
+                <td>${item.name}</td>
+
+                <td>
+                    <button class="btn btn-sm btn-success" onclick="increaseQty(${index})">➕</button>
+                    ${item.qty}
+                    <button class="btn btn-sm btn-warning" onclick="decreaseQty(${index})">➖</button>
+                </td>
+
+                <td>Rs ${item.price}</td>
+                <td>Rs ${item.total}</td>
+
+                <td>
+                    <button class="btn btn-sm btn-danger" onclick="removeItem(${index})">
+                        ❌
+                    </button>
+                </td>
+            </tr>
+        `;
+    });
+
+    document.getElementById("grand-total").innerText = grandTotal;
+}
+
+/* ➕ INCREASE */
+function increaseQty(index) {
+    cart[index].qty++;
+    cart[index].total = cart[index].qty * cart[index].price;
+    renderCart();
+}
+
+/* ➖ DECREASE */
+function decreaseQty(index) {
+    cart[index].qty--;
+
+    if (cart[index].qty <= 0) {
+        cart.splice(index, 1);
+    } else {
+        cart[index].total = cart[index].qty * cart[index].price;
+    }
+
+    renderCart();
+}
+
+/* ❌ REMOVE */
+function removeItem(index) {
+    cart.splice(index, 1);
+    renderCart();
+}
+
+/* 🧾 GENERATE BILL */
+function generateBill() {
+
+    if (cart.length === 0) {
+        alert("Cart is empty!");
+        return;
+    }
+
+    let total = 0;
+
+    // 🕒 DATE & TIME
+    let now = new Date();
+    let dateTime = now.toLocaleString();
+
+    let html = `<div id="bill">
+        <h3>🧾 Bill Receipt</h3>
+        <p><b>Date & Time:</b> ${dateTime}</p>
+        <hr>`;
+
+    cart.forEach(item => {
+        total += item.total;
+        html += `<p>${item.name} - ${item.qty} x ${item.price} = Rs ${item.total}</p>`;
+    });
+
+    html += `<hr><h4>Total: Rs ${total}</h4></div>`;
+
+    document.getElementById("bill-area").innerHTML = html;
+
+    document.getElementById("bill-area").innerHTML += `
+        <button class="btn btn-primary mt-2" onclick="downloadBill()">
+            📥 Download PDF
+        </button>
+    `;
+}
+
+/* 📥 PDF DOWNLOAD */
+function downloadBill() {
+    html2pdf().from(document.getElementById("bill")).save("bill.pdf");
+}
+
+</script>
+
+</body>
+</html>    

@@ -1,0 +1,7 @@
+<h3>Add Stock: {{ med.name }}</h3>
+
+<form method="POST">
+{% csrf_token %}
+<input type="number" name="qty" required>
+<button type="submit">Add</button>
+</form>
